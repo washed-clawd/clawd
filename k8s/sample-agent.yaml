@@ -1,0 +1,73 @@
+---
+# Secret containing the Telegram bot token
+# In production: use ExternalSecrets or Vault for secret management
+apiVersion: v1
+kind: Secret
+metadata:
+  name: my-agent-telegram-secret
+  namespace: clawd-system
+  labels:
+    app.kubernetes.io/name: clawd
+    clawd.io/agent-id: agt_demo01
+type: Opaque
+stringData:
+  TELEGRAM_BOT_TOKEN: "1234567890:REPLACE_WITH_YOUR_BOT_TOKEN"
+
+---
+# Sample ClawdAgent custom resource
+# This is what the Clawd operator watches and reconciles into a running pod
+apiVersion: clawd.io/v1alpha1
+kind: ClawdAgent
+metadata:
+  name: alpha-sentinel
+  namespace: clawd-system
+  labels:
+    app.kubernetes.io/name: clawd
+    clawd.io/agent-id: agt_demo01
+    clawd.io/tier: starter
+  annotations:
+    clawd.io/created-by: "web-onboarding"
+    clawd.io/user-id: "user_demo"
+spec:
+  agentId: agt_demo01
+  tier: starter
+  region: us-central1
+  phase: RUNNING
+
+  telegramSecretRef:
+    name: my-agent-telegram-secret
+    key: TELEGRAM_BOT_TOKEN
+
+  skills:
+    - name: weather
+      version: "1.2.0"
+      enabled: true
+    - name: search
+      version: "2.1.0"
+      enabled: true
+    - name: memory
+      version: "2.0.0"
+      enabled: true
+    - name: alpha-pack
+      version: "3.1.0"
+      enabled: true
+
+  resources:
+    cpu: "250m"
+    memory: "256Mi"
+    ephemeralStorage: "1Gi"
+
+  walletEnabled: false
+  imageTag: latest
+
+# Expected status after operator reconciles:
+# status:
+#   phase: RUNNING
+#   podName: agent-agt-demo01-<hash>
+#   namespace: clawd-agent-agt-demo01
+#   startedAt: "2024-01-01T00:00:00Z"
+#   installedSkills: ["weather", "search", "memory", "alpha-pack"]
+#   conditions:
+#     - type: Ready
+#       status: "True"
+#       reason: PodRunning
